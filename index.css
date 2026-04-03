@@ -1,0 +1,76 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  
+  --radius-3xl: 1.5rem;
+  --radius-4xl: 2rem;
+  --radius-5xl: 2.5rem;
+  --radius-6xl: 3rem;
+  --radius-7xl: 3.5rem;
+}
+
+@layer base {
+  body {
+    @apply bg-neutral-50 text-neutral-900 antialiased selection:bg-neutral-900 selection:text-white;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    background-image: radial-gradient(circle at 2px 2px, rgba(0,0,0,0.01) 1px, transparent 0);
+    background-size: 40px 40px;
+    font-size: 14px;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-display tracking-tight font-bold;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply px-6 py-3 md:px-8 md:py-4 bg-neutral-900 text-white rounded-xl md:rounded-2xl font-bold hover:bg-neutral-800 transition-all active:scale-[0.98] disabled:opacity-50 shadow-lg shadow-neutral-200 hover:shadow-xl hover:shadow-neutral-300 flex items-center justify-center gap-2 text-sm;
+  }
+  
+  .card-glass {
+    @apply bg-white/70 backdrop-blur-xl border border-white/20 shadow-2xl shadow-neutral-200/50;
+  }
+  
+  .input-field {
+    @apply w-full px-4 py-3 md:px-6 md:py-4 rounded-xl md:rounded-2xl bg-neutral-50 border border-neutral-200 focus:ring-2 focus:ring-neutral-900 outline-none transition-all placeholder:text-neutral-400 font-medium text-sm;
+  }
+  
+  .label-micro {
+    @apply text-[9px] md:text-[10px] font-bold text-neutral-400 uppercase tracking-[0.2em] ml-1;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  @apply bg-neutral-200 rounded-full hover:bg-neutral-300 transition-colors;
+}
+
+/* Animations */
+@keyframes float {
+  0% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+  100% { transform: translateY(0px); }
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+

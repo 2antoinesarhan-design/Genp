@@ -1,0 +1,132 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account and subscription data",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "plan": { "type": "string", "enum": ["free", "basic", "pro", "business"] },
+        "subscriptionId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email"]
+    },
+    "CV": {
+      "title": "Curriculum Vitae",
+      "description": "User generated CV data",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "title": { "type": "string" },
+        "country": { "type": "string" },
+        "data": { "type": "object" },
+        "aiOptimized": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "title", "country", "data"]
+    },
+    "Profile": {
+      "title": "Digital Profile",
+      "description": "Shareable digital profile page",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "username": { "type": "string" },
+        "bio": { "type": "string" },
+        "socialLinks": { "type": "object" },
+        "theme": { "type": "object" },
+        "isPublic": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "username"]
+    },
+    "Invoice": {
+      "title": "Invoice",
+      "description": "Professional invoice data",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "clientName": { "type": "string" },
+        "items": { "type": "array" },
+        "total": { "type": "number" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "invoiceNumber", "clientName", "items", "total"]
+    },
+    "Code": {
+      "title": "Barcode/QR Code",
+      "description": "Generated barcode or QR code",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "type": { "type": "string", "enum": ["barcode", "qrcode"] },
+        "content": { "type": "string" },
+        "label": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "type", "content"]
+    },
+    "PaymentProof": {
+      "title": "Payment Proof",
+      "description": "User submitted payment verification screenshot and data",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "userName": { "type": "string" },
+        "screenshotUrl": { "type": "string" },
+        "plan": { "type": "string", "enum": ["basic", "pro", "business"] },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "screenshotUrl", "plan", "status"]
+    },
+    "AdminSettings": {
+      "title": "Admin Settings",
+      "description": "Global application settings for payments and configuration",
+      "type": "object",
+      "properties": {
+        "bankName": { "type": "string" },
+        "accountNumber": { "type": "string" },
+        "accountName": { "type": "string" },
+        "instructions": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile documents"
+    },
+    "/cvs/{cvId}": {
+      "schema": "CV",
+      "description": "User CV documents"
+    },
+    "/profiles/{profileId}": {
+      "schema": "Profile",
+      "description": "Digital profile documents"
+    },
+    "/invoices/{invoiceId}": {
+      "schema": "Invoice",
+      "description": "User invoice documents"
+    },
+    "/codes/{codeId}": {
+      "schema": "Code",
+      "description": "User barcode/QR code documents"
+    },
+    "/paymentProofs/{proofId}": {
+      "schema": "PaymentProof",
+      "description": "User submitted payment proofs"
+    },
+    "/settings/admin": {
+      "schema": "AdminSettings",
+      "description": "Global admin configuration"
+    }
+  }
+}

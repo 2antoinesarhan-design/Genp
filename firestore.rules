@@ -1,0 +1,160 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Fields: uid, email, displayName, photoURL, plan, role, status, createdAt
+    //
+    // Collection: cvs
+    // Fields: uid, title, country, data, createdAt
+    //
+    // Collection: profiles
+    // Fields: uid, username, bio, socialLinks, theme, isPublic, createdAt
+    //
+    // Collection: invoices
+    // Fields: uid, invoiceNumber, clientName, items, total, createdAt
+    //
+    // Collection: codes
+    // Fields: uid, type, content, label, createdAt
+    //
+    // Collection: paymentProofs
+    // Fields: uid, userEmail, userName, screenshotUrl, plan, status, createdAt
+    //
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getUserData() {
+      return isAuthenticated() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) 
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data 
+        : null;
+    }
+
+    function isUserActive() {
+      let userData = getUserData();
+      return isAuthenticated() && (userData == null || !('status' in userData) || userData.status == 'active');
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && (
+        (request.auth.token.email == "mrscarolchilds70@gmail.com" && request.auth.token.email_verified == true) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Domain Validators
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['uid', 'email', 'displayName', 'photoURL', 'plan', 'createdAt', 'role', 'status', 'location', 'updatedAt']) &&
+             (!('uid' in data) || data.uid is string) && 
+             (!('email' in data) || (data.email is string && isValidEmail(data.email))) &&
+             (!('plan' in data) || data.plan in ['free', 'basic', 'pro', 'business']) &&
+             (!('role' in data) || data.role in ['admin', 'user']) &&
+             (!('status' in data) || data.status in ['active', 'suspended', 'banned']);
+    }
+
+    function isValidCV(data) {
+      return hasOnlyAllowedFields(['uid', 'title', 'country', 'data', 'createdAt', 'id', 'updatedAt']) &&
+             data.uid == request.auth.uid &&
+             data.title is string && data.title.size() < 100;
+    }
+
+    function isValidProfile(data) {
+      return hasOnlyAllowedFields(['uid', 'username', 'displayName', 'bio', 'socialLinks', 'theme', 'isPublic', 'createdAt', 'id', 'updatedAt', 'avatarUrl', 'qrCodeUrl', 'representativeAddress', 'representativeDetails', 'skills', 'projects', 'experience', 'location', 'photoURL', 'coverImage']) &&
+             data.uid == request.auth.uid &&
+             data.username is string && data.username.size() < 50;
+    }
+
+    // Rules
+    match /users/{userId} {
+      // PII Protection: Only owner or admin can read
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data) && 
+                    request.resource.data.plan == 'free' && 
+                    (request.resource.data.role == 'user' || (request.resource.data.role == 'admin' && isAdmin()));
+      allow update: if isAdmin() || (
+        isOwner(userId) && 
+        isValidUser(request.resource.data) && 
+        (request.resource.data.plan == resource.data.plan || (!('plan' in resource.data) && request.resource.data.plan == 'free')) && 
+        (request.resource.data.role == resource.data.role || (!('role' in resource.data) && request.resource.data.role == 'user') || (resource.data.role == 'user' && request.resource.data.role == 'admin' && isAdmin())) && 
+        (request.resource.data.status == resource.data.status || (!('status' in resource.data) && request.resource.data.status == 'active'))
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /paymentProofs/{proofId} {
+      allow read: if isAdmin() || isDocOwner();
+      allow create: if isAuthenticated() && isUserActive() && 
+                    request.resource.data.uid == request.auth.uid &&
+                    request.resource.data.status == 'pending' &&
+                    (!('plan' in request.resource.data) || request.resource.data.plan in ['basic', 'pro', 'business']);
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    match /cvs/{cvId} {
+      allow read: if isAdmin() || isDocOwner();
+      allow create: if isAuthenticated() && isUserActive() && isValidCV(request.resource.data);
+      allow update: if (isAdmin() || isDocOwner()) && isUserActive() && isValidCV(request.resource.data);
+      allow delete: if (isAdmin() || isDocOwner()) && isUserActive();
+    }
+
+    match /profiles/{profileId} {
+      allow read: if isAdmin() || resource.data.isPublic == true || isDocOwner();
+      allow create: if isAuthenticated() && isUserActive() && isValidProfile(request.resource.data);
+      allow update: if (isAdmin() || isDocOwner()) && isUserActive() && isValidProfile(request.resource.data);
+      allow delete: if (isAdmin() || isDocOwner()) && isUserActive();
+    }
+
+    match /invoices/{invoiceId} {
+      allow read: if isAdmin() || isDocOwner();
+      allow create: if isAuthenticated() && isUserActive() && request.resource.data.uid == request.auth.uid;
+      allow update: if (isAdmin() || isDocOwner()) && isUserActive() && request.resource.data.uid == request.auth.uid;
+      allow delete: if (isAdmin() || isDocOwner()) && isUserActive();
+    }
+
+    match /codes/{codeId} {
+      allow read: if isAdmin() || isDocOwner() || 
+                    (resource.data.metadata.subCategory == 'profile') || 
+                    (resource.data.metadata.subCategory == 'cv');
+      allow create: if isAuthenticated() && isUserActive() && request.resource.data.uid == request.auth.uid;
+      allow update: if (isAdmin() || isDocOwner()) && isUserActive() && request.resource.data.uid == request.auth.uid;
+      allow delete: if (isAdmin() || isDocOwner()) && isUserActive();
+    }
+
+    match /usage/{usageId} {
+      allow read: if isAuthenticated() && (usageId.split('_')[0] == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
+      allow update: if isAuthenticated() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // Admin Settings
+    match /settings/admin {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+  }
+}

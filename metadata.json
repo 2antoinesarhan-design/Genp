@@ -1,0 +1,7 @@
+{
+  "name": "EmyGenPro",
+  "description": "AI-powered productivity platform for professional CVs, personal profiles, invoices, and barcodes.",
+  "requestFramePermissions": [
+    "camera"
+  ]
+}
